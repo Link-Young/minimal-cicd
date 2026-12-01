@@ -7,7 +7,7 @@ app = Flask(__name__)
 @app.route("/")
 def index():
     """首页：返回一句问候，用来验证服务活着。"""
-    return jsonify(message="CI/CD Demo is running!")
+    return jsonify(message="V2 is running!")
 
 
 @app.route("/health")
