@@ -1,0 +1,66 @@
+# ============================================================
+# 最简 CI/CD 流水线
+# 作用：push 代码 -> 自动跑测试 -> 测试通过 -> 自动构建 Docker
+# 镜像并推送到 GitHub 镜像仓库（GHCR），无需配置任何密码
+# ============================================================
+name: CI/CD
+
+# 触发条件：推送到 main 分支，或任何指向 main 的 Pull Request
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # ============ Job 1：单元测试（CI 部分） ============
+  test:
+    name: 单元测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 运行测试
+        run: pytest -v
+
+  # ============ Job 2：构建并推送镜像（CD 部分） ============
+  build-and-push:
+    name: 构建并推送镜像
+    needs: test                     # 关键：test 通过才执行本 Job，这就是 CI 与 CD 的衔接
+    if: github.event_name == 'push'  # Pull Request 只跑测试，不推镜像
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write               # 授权本次运行推送镜像到 GHCR
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # GHCR 只接受全小写路径；用户名/仓库名含大写字母时直接推送会失败
+      - name: 计算镜像路径（转小写）
+        id: image
+        run: echo "path=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: 登录 GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}  # GitHub 自动发放的临时令牌，无需手动创建
+
+      - name: 构建并推送镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ steps.image.outputs.path }}/demo:latest
+            ghcr.io/${{ steps.image.outputs.path }}/demo:${{ github.sha }}

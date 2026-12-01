@@ -1,0 +1,9 @@
+# 打镜像时排除的文件：加速构建、避免无用文件进镜像
+.git
+.github
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+README.md
