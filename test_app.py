@@ -5,7 +5,7 @@ from app import app
 def test_index_returns_message():
     resp = app.test_client().get("/")
     assert resp.status_code == 200
-    assert resp.get_json()["message"] == "CI/CD Demo is running!"
+    assert resp.get_json()["message"] == "v2 is running!"
 
 
 def test_health_returns_ok():
